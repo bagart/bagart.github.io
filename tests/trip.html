@@ -1,0 +1,1381 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="color-scheme" content="light">
+<title>Пульт поиска авиабилетов</title>
+<style>
+  :root{
+    --bg:#070b11; --bg2:#0a121a;
+    --panel:rgba(19,29,40,.72);
+    --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.14);
+    --text:#eaf2f9; --muted:#93a7ba;
+    --accent:#38bdf8; --accent-2:#22d3ee;
+    --amber:#fbbf24; --ok:#34d399;
+    --shadow:0 24px 60px -26px rgba(0,0,0,.85);
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    margin:0;min-height:100vh;color:var(--text);
+    font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    background:
+      radial-gradient(1200px 720px at 12% -12%, rgba(56,189,248,.16), transparent 60%),
+      radial-gradient(1000px 620px at 102% -4%, rgba(251,191,36,.09), transparent 55%),
+      linear-gradient(180deg,var(--bg),var(--bg2) 45%,var(--bg));
+    background-attachment:fixed;
+  }
+  [hidden]{display:none!important}
+  main{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:36px 20px 100px}
+
+  .hero{margin-bottom:26px}
+  h1{font-size:clamp(27px,4.4vw,42px);line-height:1.08;margin:0 0 12px;letter-spacing:-.025em;
+    background:linear-gradient(180deg,#ffffff,#bcd4e6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .lead{color:var(--muted);max-width:660px;margin:0;font-size:15px;line-height:1.65}
+
+  .tabs{display:inline-flex;gap:6px;background:rgba(255,255,255,.04);
+    border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:24px;
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .tab{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;
+    font-size:14px;padding:10px 18px;border-radius:10px;cursor:pointer;
+    transition:color .15s,background .15s,box-shadow .15s}
+  .tab:hover{color:var(--text)}
+  .tab[aria-selected="true"]{background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#04212e;box-shadow:0 12px 26px -16px var(--accent)}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .segmented{display:flex;flex-wrap:wrap;gap:4px;background:rgba(255,255,255,.04);
+    border:1px solid var(--line);border-radius:11px;padding:4px}
+  .seg{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;
+    font-size:13px;padding:8px 13px;border-radius:8px;cursor:pointer;white-space:nowrap;
+    transition:color .15s,background .15s,box-shadow .15s}
+  .seg:hover{color:var(--text)}
+  .seg[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#04212e;box-shadow:0 10px 22px -16px var(--accent)}
+  .seg.part{color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+  .seg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .card{position:relative;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:24px;margin-bottom:22px;box-shadow:var(--shadow);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .card-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  h2{font-size:19px;margin:0;letter-spacing:-.01em}
+  h3{font-size:11.5px;margin:0 0 14px;color:var(--muted);text-transform:uppercase;letter-spacing:.09em}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.6}
+  .staticgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .staticgroup{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0));
+    border:1px solid var(--line);border-radius:16px;padding:18px}
+  .linkbtn{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+    font-weight:700;font-size:14px;border-radius:12px;padding:12px;margin-top:10px;
+    transition:transform .15s,filter .15s,box-shadow .15s}
+  .linkbtn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04212e;
+    box-shadow:0 12px 26px -14px var(--accent)}
+  .linkbtn.secondary{background:rgba(251,191,36,.12);color:var(--amber);border:1px solid rgba(251,191,36,.35)}
+  .linkbtn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .linkbtn:active{transform:translateY(0)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0 4px}
+  .field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+    color:var(--muted);margin-bottom:7px}
+  input,textarea,select{width:100%;background:rgba(5,10,15,.6);border:1px solid var(--line-strong);
+    color:var(--text);border-radius:11px;padding:11px 12px;font:inherit;outline:none;
+    transition:border-color .15s,box-shadow .15s}
+  select{appearance:none;-webkit-appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
+      linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+  textarea{min-height:78px;resize:vertical;line-height:1.5;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+
+  .group{margin-top:18px}
+  .hint{font-size:12px;color:var(--muted);margin-top:7px}
+
+  .advanced{margin-top:18px;border:1px solid var(--line);border-radius:14px;
+    padding:13px 16px;background:rgba(255,255,255,.02)}
+  .advanced summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;list-style:none}
+  .advanced summary::-webkit-details-marker{display:none}
+  .advanced summary::before{content:"＋";margin-right:8px;color:var(--accent)}
+  .advanced[open] summary::before{content:"−"}
+  .advanced[open] summary{margin-bottom:14px}
+  .advanced .grid{margin:0}
+
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  .btn{cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;
+    font-size:14px;text-align:center;text-decoration:none;
+    transition:transform .15s,filter .15s,box-shadow .15s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04212e;
+    box-shadow:0 14px 30px -16px var(--accent)}
+  .btn.accent{background:linear-gradient(135deg,var(--amber),#f59e0b);color:#2a1600;
+    box-shadow:0 14px 30px -16px var(--amber)}
+  .btn.ghost{background:rgba(255,255,255,.05);color:var(--text);border:1px solid var(--line-strong)}
+  .btn.sm{padding:9px 14px;font-size:13px;border-radius:10px}
+  .btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .note{font-size:12.5px;color:var(--muted);margin-top:16px;line-height:1.65}
+
+  .status{position:sticky;bottom:16px;z-index:5;display:none;margin-top:16px;
+    background:rgba(12,24,34,.92);border:1px solid var(--line-strong);border-radius:13px;
+    padding:11px 15px;color:var(--muted);font-size:13px;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--shadow)}
+  .status.show{display:block}
+  .status b{color:var(--text)}
+
+  .result{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin-bottom:22px;box-shadow:var(--shadow);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .result-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
+  .result-head h2{font-size:18px}
+  .pill{font-size:12px;color:var(--muted);background:rgba(255,255,255,.05);
+    border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+
+  .legs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  .leg{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.01));
+    border:1px solid var(--line);border-radius:15px;padding:15px 15px 15px 17px;overflow:hidden}
+  .leg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+  .leg.out::before{background:linear-gradient(180deg,var(--accent),var(--accent-2))}
+  .leg.ret::before{background:linear-gradient(180deg,var(--amber),#f59e0b)}
+  .leg-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .leg-head .dir{font-weight:800;font-size:14px}
+  .leg.out .dir{color:var(--accent)}
+  .leg.ret .dir{color:var(--amber)}
+  .leg-head .dates{font-size:12px;color:var(--muted)}
+  .leg-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .leg-actions .btn{flex:1 1 auto;min-width:120px}
+  .codes{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);
+    border-radius:999px;padding:3px 9px;font-size:11px;color:var(--muted)}
+  .chip b{color:var(--text);font-weight:600}
+
+  .warmlist{margin-top:18px;display:flex;flex-direction:column;gap:8px;
+    max-height:560px;overflow:auto;padding-right:4px}
+  .wrow{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:12px;align-items:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));
+    border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .wrow .wtag{display:flex;flex-direction:column;gap:2px;line-height:1.25}
+  .wrow .wtag b{color:var(--accent);font-size:13px}
+  .wrow .wtag span{color:var(--muted);font-size:11px;letter-spacing:.03em}
+  .wrow a.wurl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    color:#8fd6ff;font-size:11px;opacity:.85;text-decoration:none;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .wrow a.wurl:hover{opacity:1;text-decoration:underline}
+  .wrow .wbtns{display:flex;gap:6px;flex-shrink:0}
+
+  .presets{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+  .presets-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .presets-head span{font-weight:700;font-size:13px}
+  .preset-group{margin-top:16px}
+  .preset-group:first-child{margin-top:0}
+  .preset-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+  .preset-head span{font-size:11.5px;font-weight:800;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .pchip{cursor:pointer;border:1px solid var(--line-strong);background:rgba(255,255,255,.04);
+    color:var(--muted);border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;
+    font-weight:600;transition:color .15s,border-color .15s,background .15s}
+  .pchip:hover{color:var(--text);border-color:var(--accent);background:rgba(56,189,248,.1)}
+  .pchip.setall{border-style:dashed;color:var(--accent)}
+  .pchip.part{border-color:var(--accent);color:var(--text)}
+  .pchip.on{color:#04212e;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    border-color:transparent;border-style:solid}
+  .pchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  @media (max-width:720px){ .legs{grid-template-columns:1fr} }
+  @media (max-width:640px){
+    .wrow{grid-template-columns:1fr auto}
+    .wrow a.wurl{grid-column:1 / -1;order:3;white-space:normal;word-break:break-all;font-size:10.5px}
+  }
+  @media (max-width:560px){
+    main{padding:22px 13px 80px}
+    .card,.result{padding:17px}
+    h1{font-size:24px}
+    .actions .btn{flex:1 1 100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;scroll-behavior:auto}
+  }
+  :root{
+    --panel:#fff; --line:#e4e6f0; --line-strong:#cdd2e3;
+    --text:#161d35; --muted:#55607a;
+    --accent:#382ab3; --accent-2:#5948d5; --amber:#845316;
+    --shadow:0 12px 30px -23px #29214e65;
+  }
+  body{background:#f3f4fa}
+  main{max-width:1216px;padding-top:28px}
+  .hero{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:24px;
+    position:relative;overflow:hidden;padding:clamp(24px,5vw,58px);border-radius:26px;
+    background:
+      radial-gradient(ellipse at 92% 10%,#5543c4 0%,transparent 55%),
+      linear-gradient(120deg,#17153a,#25205a);
+    color:#fff;box-shadow:0 20px 38px -27px #282065;
+  }
+  .hero::after{
+    content:"";pointer-events:none;position:absolute;inset:auto -92px -264px auto;
+    width:510px;height:510px;border-radius:50%;border:1px solid #b2a7ff43;
+    box-shadow:0 0 0 26px #b2a7ff24,0 0 0 58px #b2a7ff19,0 0 0 94px #b2a7ff12;
+  }
+  .hero>*{position:relative;z-index:1}
+  h1{
+    font-size:clamp(36px,6.6vw,78px);font-weight:770;line-height:1;
+    letter-spacing:-.065em;background:none;color:#fff;margin-bottom:16px;
+  }
+  .hero .lead{max-width:43ch;color:#dbd9f6}
+  .hero .btn{white-space:nowrap;color:#fff;background:#ffffff16;border-color:#ffffff51}
+  .tabs{display:flex;width:fit-content;max-width:100%;margin-bottom:20px;background:#fff;flex-wrap:wrap}
+  .tab{font-size:14px;padding:10px 16px}
+  .tab[aria-selected="true"]{color:#fff;background:#382ab3;box-shadow:none}
+  .card,.result{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .card h2{font-size:clamp(21px,3vw,26px);letter-spacing:-.035em}
+  .sub{margin-top:5px}
+  .ready-head{justify-content:space-between;margin-bottom:18px}
+  .ready-head .sub{margin-bottom:0}
+  .ready-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .staticgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+  .staticgroup{
+    grid-column:span 2;display:flex;flex-direction:column;min-width:0;
+    background:#f7f7ff;border-color:#e4e2f5;padding:20px;
+  }
+  .staticgroup:nth-child(n+4){grid-column:span 3;background:#f6f7fb;border-color:var(--line)}
+  .staticgroup h3{margin:0;color:var(--text);font-size:18px;line-height:1.2;letter-spacing:-.025em;text-transform:none}
+  .staticgroup p{margin:8px 0 12px;color:var(--muted);font-size:13px;flex:1}
+  .linkbtn{margin-top:7px;min-height:44px;text-align:center;padding:8px}
+  .linkbtn.primary,.btn.primary,.pchip.on{background:#382ab3;color:#fff;box-shadow:none}
+  .linkbtn.secondary,.btn.accent{
+    background:#eeeafa;color:#33238e;border:1px solid #ded7f5;box-shadow:none
+  }
+  .btn.ghost,input,textarea,select{background-color:#fff}
+  select{background-color:#fff}
+  input,textarea,select{min-width:0}
+  input[type=date]{min-height:48px}
+  .route-fields{display:grid;grid-template-columns:1fr auto 1fr 1fr 1.15fr;align-items:end;gap:12px}
+  .swap{height:48px;font-size:20px;padding:6px 12px}
+  .provider-actions{display:flex;flex-wrap:wrap;gap:10px}
+  #compare-status{margin:16px 0}
+  .compare-link{
+    align-self:center;border:0;background:none;color:var(--accent);cursor:pointer;
+    padding:10px 4px 0;font:inherit;font-weight:650;font-size:13px;
+  }
+  .compare-link:hover:not(:disabled){text-decoration:underline}
+  .compare-link:disabled{opacity:.47;cursor:default}
+  .result .compare-link{padding-top:12px}
+  a[aria-disabled=true]{opacity:.47;cursor:default;pointer-events:none}
+  .advanced{background:#f8f8fd}
+  .group label{font-size:14px;font-weight:650}
+  .pill{background:#f1f0fa;color:#4f427c}
+  .status{background:#f4f2ff;color:#32295e}
+  .leg,.wrow{background:#f8f9fd}
+  .leg.ret::before{background:#a87937}
+  .leg-actions{margin-bottom:0}
+  .wrow a.wurl{color:var(--accent)}
+  .chip{background:#f2effe;border-color:#e4ddfa}
+  @media(max-width:850px){
+    .staticgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .staticgroup,.staticgroup:nth-child(n+4){grid-column:auto}
+    .route-fields{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+    .route-fields .depart-field{grid-column:1 / 3}
+  }
+  @media(max-width:540px){
+    .hero{flex-direction:column;gap:16px;margin-bottom:16px}
+    .tabs{width:100%;display:grid;grid-template-columns:1fr 1fr}
+    .tab{padding:10px 6px}
+    .staticgrid{grid-template-columns:1fr}
+    .staticgroup{padding:16px}
+    .provider-actions .btn{flex:1 1 130px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div>
+      <h1>Пульт поиска<br>авиабилетов</h1>
+      <p class="lead">Просматривай направления группами, затем сравнивай конкретные рейсы в Trip.com и Google Flights.</p>
+    </div>
+    <button id="share" type="button" class="btn ghost" hidden>Поделиться поиском</button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Разделы" hidden>
+    <button class="tab" role="tab" id="tab-ready" aria-controls="panel-ready" aria-selected="true" data-tab="ready">Готовые ссылки</button>
+    <button class="tab" role="tab" id="tab-gen" aria-controls="panel-gen" aria-selected="false" tabindex="-1" data-tab="gen">Гибкий поиск</button>
+    <button class="tab" role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1" data-tab="compare">Сравнить маршрут</button>
+    <button class="tab" role="tab" id="tab-warm" aria-controls="panel-warm" aria-selected="false" tabindex="-1" data-tab="warm">Прогрев</button>
+  </nav>
+
+  <section id="panel-ready" role="tabpanel" aria-labelledby="tab-ready">
+    <section class="card ready">
+      <div class="card-head ready-head">
+        <div><h2>Готовые ссылки</h2><p id="ready-dates" class="sub">Туда 19–29 декабря · обратно 6–17 января</p></div>
+        <div class="ready-controls">
+          <span id="ready-origins" class="pill">MOW · MSQ · KZN · LED</span>
+          <button id="ready-edit" class="btn ghost sm" type="button" hidden>Изменить даты и вылет</button>
+        </div>
+      </div>
+      <div class="staticgrid">
+        <div class="staticgroup">
+          <h3>Пляжная Азия</h3>
+          <p>Таиланд, Бали, Мальдивы, Себу, Шри-Ланка и Гоа. Бангкок, Манила и Сингапур — варианты для пересадки.</p>
+          <a class="linkbtn primary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=mow%7Cmsq%7Ckzn%7Cled&amp;acity=hkt%7ckbv%7cusm%7curt%7cdps%7cmle%7cceb%7cbkk%7cmnl%7csin%7ccmb%7cgoi&amp;ddate=2026-12-19%2C2026-12-29&amp;triptype=ow">Туда · 19–29 дек</a>
+          <a class="linkbtn secondary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=hkt%7ckbv%7cusm%7curt%7cdps%7cmle%7cceb%7cbkk%7cmnl%7csin%7ccmb%7cgoi&amp;acity=mow%7Cmsq%7Ckzn%7Cled&amp;ddate=2027-01-06%2C2027-01-17&amp;triptype=ow">Обратно · 6–17 янв</a>
+          <button type="button" class="compare-link" data-compare hidden>Сравнить маршрут ↗</button>
+        </div>
+        <div class="staticgroup">
+          <h3>Пляжная Азия · база</h3>
+          <p>Малайзия, Таиланд, Филиппины и Ломбок: Лангкави, Пенанг, Борнео, Тиоман, Перехентиан, Транг, Ко Чанг, Палаван, Корон, Бохоль, Сиаргао и др.</p>
+          <a class="linkbtn primary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=mow%7Cmsq%7Ckzn%7Cled&amp;acity=lgk%7cpen%7cbki%7ckch%7cmyy%7clbu%7ctod%7ckbr%7ctst%7ccjm%7ctdx%7cpps%7ceni%7cusu%7cswl%7ctag%7cdgt%7ciao%7ccgm%7clop&amp;ddate=2026-12-19%2C2026-12-29&amp;triptype=ow">Туда · 19–29 дек</a>
+          <a class="linkbtn secondary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=lgk%7cpen%7cbki%7ckch%7cmyy%7clbu%7ctod%7ckbr%7ctst%7ccjm%7ctdx%7cpps%7ceni%7cusu%7cswl%7ctag%7cdgt%7ciao%7ccgm%7clop&amp;acity=mow%7Cmsq%7Ckzn%7Cled&amp;ddate=2027-01-06%2C2027-01-17&amp;triptype=ow">Обратно · 6–17 янв</a>
+          <button type="button" class="compare-link" data-compare hidden>Сравнить маршрут ↗</button>
+        </div>
+        <div class="staticgroup">
+          <h3>Пляжная Азия · новые страны</h3>
+          <p>Другие острова Индонезии (Флорес, Белитунг, Бинтан, Раджа-Ампат, Сумба), Камбоджа, Восточный Тимор, Мьянма и Бруней.</p>
+          <a class="linkbtn primary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=mow%7Cmsq%7Ckzn%7Cled&amp;acity=lbj%7ctjq%7ctnj%7cbwx%7csoq%7ctmc%7ckos%7cdil%7csnw%7cbwn&amp;ddate=2026-12-19%2C2026-12-29&amp;triptype=ow">Туда · 19–29 дек</a>
+          <a class="linkbtn secondary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=lbj%7ctjq%7ctnj%7cbwx%7csoq%7ctmc%7ckos%7cdil%7csnw%7cbwn&amp;acity=mow%7Cmsq%7Ckzn%7Cled&amp;ddate=2027-01-06%2C2027-01-17&amp;triptype=ow">Обратно · 6–17 янв</a>
+          <button type="button" class="compare-link" data-compare hidden>Сравнить маршрут ↗</button>
+        </div>
+        <div class="staticgroup">
+          <h3>Куала-Лумпур, Корея и Япония</h3>
+          <p>Куала-Лумпур, Сеул, Пусан, Чеджу, Токио, Осака, Фукуока, Саппоро и Наха.</p>
+          <a class="linkbtn primary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=mow%7Cmsq%7Ckzn%7Cled&amp;acity=kul%7cicn%7cpus%7ccju%7cnrt%7chnd%7ckix%7cfuk%7ccts%7coka&amp;ddate=2026-12-19%2C2026-12-29&amp;triptype=ow">Туда · 19–29 дек</a>
+          <a class="linkbtn secondary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=kul%7cicn%7cpus%7ccju%7cnrt%7chnd%7ckix%7cfuk%7ccts%7coka&amp;acity=mow%7Cmsq%7Ckzn%7Cled&amp;ddate=2027-01-06%2C2027-01-17&amp;triptype=ow">Обратно · 6–17 янв</a>
+          <button type="button" class="compare-link" data-compare hidden>Сравнить маршрут ↗</button>
+        </div>
+        <div class="staticgroup">
+          <h3>Египет, ОАЭ и Оман</h3>
+          <p>Красное море, пляжи Эмиратов, Маскат и Салала.</p>
+          <a class="linkbtn primary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=mow%7Cmsq%7Ckzn%7Cled&amp;acity=hrg%7Cssh%7Crmf%7Cdxb%7Cauh%7Crkt%7Cmct%7Csll&amp;ddate=2026-12-19%2C2026-12-29&amp;triptype=ow">Туда · 19–29 дек</a>
+          <a class="linkbtn secondary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=hrg%7Cssh%7Crmf%7Cdxb%7Cauh%7Crkt%7Cmct%7Csll&amp;acity=mow%7Cmsq%7Ckzn%7Cled&amp;ddate=2027-01-06%2C2027-01-17&amp;triptype=ow">Обратно · 6–17 янв</a>
+          <button type="button" class="compare-link" data-compare hidden>Сравнить маршрут ↗</button>
+        </div>
+        <div class="staticgroup">
+          <h3>Турция и Кипр</h3>
+          <p>Анталья, Аланья, Даламан, Ларнака и Пафос. Средиземноморье отдельной подборкой на любой сезон.</p>
+          <a class="linkbtn primary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=mow%7Cmsq%7Ckzn%7Cled&amp;acity=ayt%7Cgzp%7Cdlm%7Clca%7Cpfo&amp;ddate=2026-12-19%2C2026-12-29&amp;triptype=ow">Туда · 19–29 дек</a>
+          <a class="linkbtn secondary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=ayt%7Cgzp%7Cdlm%7Clca%7Cpfo&amp;acity=mow%7Cmsq%7Ckzn%7Cled&amp;ddate=2027-01-06%2C2027-01-17&amp;triptype=ow">Обратно · 6–17 янв</a>
+          <button type="button" class="compare-link" data-compare hidden>Сравнить маршрут ↗</button>
+        </div>
+        <div class="staticgroup">
+          <h3>Карибы и Мексика</h3>
+          <p>Мексика, Куба, Доминикана, Ямайка и другие острова.</p>
+          <a class="linkbtn primary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=mow%7Cmsq%7Ckzn%7Cled&amp;acity=cun%7Cpvr%7Csjd%7Cmex%7Chav%7Cvra%7Cpuj%7Csdq%7Cmbj%7Cnas%7Caua%7Ccur%7Cbon%7Csju%7Csxm%7Cslu%7Cbgi%7Cpls%7Cgcm%7Cbze&amp;ddate=2026-12-19%2C2026-12-29&amp;triptype=ow">Туда · 19–29 дек</a>
+          <a class="linkbtn secondary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=cun%7Cpvr%7Csjd%7Cmex%7Chav%7Cvra%7Cpuj%7Csdq%7Cmbj%7Cnas%7Caua%7Ccur%7Cbon%7Csju%7Csxm%7Cslu%7Cbgi%7Cpls%7Cgcm%7Cbze&amp;acity=mow%7Cmsq%7Ckzn%7Cled&amp;ddate=2027-01-06%2C2027-01-17&amp;triptype=ow">Обратно · 6–17 янв</a>
+          <button type="button" class="compare-link" data-compare hidden>Сравнить маршрут ↗</button>
+        </div>
+        <div class="staticgroup">
+          <h3>Маврикий, Занзибар и острова</h3>
+          <p>Маврикий, Сейшелы, Занзибар, острова Тихого океана и побережье Африки.</p>
+          <a class="linkbtn primary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=mow%7Cmsq%7Ckzn%7Cled&amp;acity=znz%7Csez%7Cpri%7Cmru%7Crun%7Cdza%7Ctnr%7Cnos%7Cmba%7Cdar%7Cnbo%7Ccpt%7Chri%7Cnan%7Cppt%7Chnl%7Cgum&amp;ddate=2026-12-19%2C2026-12-29&amp;triptype=ow">Туда · 19–29 дек</a>
+          <a class="linkbtn secondary" target="_blank" rel="noopener" href="https://ru.trip.com/flights/explore?dcity=znz%7Csez%7Cpri%7Cmru%7Crun%7Cdza%7Ctnr%7Cnos%7Cmba%7Cdar%7Cnbo%7Ccpt%7Chri%7Cnan%7Cppt%7Chnl%7Cgum&amp;acity=mow%7Cmsq%7Ckzn%7Cled&amp;ddate=2027-01-06%2C2027-01-17&amp;triptype=ow">Обратно · 6–17 янв</a>
+          <button type="button" class="compare-link" data-compare hidden>Сравнить маршрут ↗</button>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section id="panel-gen" role="tabpanel" aria-labelledby="tab-gen" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>Гибкий поиск в Trip.com</h2>
+      </div>
+      <p class="sub" style="margin:8px 0 0">Выбери, откуда вылет, и диапазоны дат. Подборки можно изменить ниже.</p>
+
+      <div class="group" style="margin-top:18px">
+        <label for="origins">Откуда вылет</label>
+        <div class="segmented" id="originSwitch" role="group" aria-label="Откуда вылет">
+          <button type="button" class="seg" data-origins="MOW">Мск</button>
+          <button type="button" class="seg" data-origins="LED, KZN, MSQ, GOJ">Радиус 1000 км</button>
+          <button type="button" class="seg" data-origins="DXB, AUH, DWC, SHJ, RKT, FJR, AAN">ОАЭ</button>
+          <button type="button" class="seg" data-origins="IST, SAW, AYT, GZP, DLM, ADB, BJV, ESB, TZX, ADA, ASR, NAV">Турция</button>
+        </div>
+        <input id="origins" value="MOW, MSQ, KZN, LED" spellcheck="false" autocapitalize="characters" style="margin-top:8px">
+        <div id="originHint" class="hint"></div>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="outStart">Туда — с</label>
+          <input id="outStart" type="date" value="2026-12-19">
+        </div>
+        <div class="field">
+          <label for="outEnd">Туда — по</label>
+          <input id="outEnd" type="date" value="2026-12-29">
+        </div>
+        <div class="field">
+          <label for="retStart">Обратно — с</label>
+          <input id="retStart" type="date" value="2027-01-06">
+        </div>
+        <div class="field">
+          <label for="retEnd">Обратно — по</label>
+          <input id="retEnd" type="date" value="2027-01-17">
+        </div>
+        <div class="field">
+          <label for="maxPer">Макс. городов в ссылке</label>
+          <input id="maxPer" type="number" min="2" max="60" value="25">
+        </div>
+      </div>
+
+      <details class="advanced">
+        <summary>Настроить подборки</summary>
+      <div class="group">
+        <label for="gAsia">Пляжная Азия</label>
+        <textarea id="gAsia" spellcheck="false" autocapitalize="characters">HKT, KBV, USM, URT, DPS, MLE, CEB, BKK, MNL, SIN, CMB, GOI</textarea>
+        <div class="hint">Таиланд, Бали, Мальдивы, Себу, Шри-Ланка и Гоа. Бангкок, Манила и Сингапур — варианты для пересадки.</div>
+      </div>
+
+      <div class="group">
+        <label for="gAsiaQuiet">Пляжная Азия · база (Малайзия, Таиланд, Филиппины, Ломбок)</label>
+        <textarea id="gAsiaQuiet" spellcheck="false" autocapitalize="characters">LGK, PEN, BKI, KCH, MYY, LBU, TOD, KBR, TST, CJM, TDX, PPS, ENI, USU, SWL, TAG, DGT, IAO, CGM, LOP</textarea>
+        <div class="hint">Малайзия: Лангкави, Пенанг, Борнео, Тиоман, Перехентиан. Таиланд: Транг, Чумпхон, Ко Чанг. Филиппины: Палаван, Корон, Бохоль, Думагете, Сиаргао, Камигин. Ломбок.</div>
+      </div>
+
+      <div class="group">
+        <label for="gAsiaExotic">Пляжная Азия · новые страны (др. Индонезия, Камбоджа, Тимор, Мьянма, Бруней)</label>
+        <textarea id="gAsiaExotic" spellcheck="false" autocapitalize="characters">LBJ, TJQ, TNJ, BWX, SOQ, TMC, KOS, DIL, SNW, BWN</textarea>
+        <div class="hint">Другие острова Индонезии: Флорес, Белитунг, Бинтан, Баньюванги, Раджа-Ампат, Сумба. Плюс Сиануквиль (Камбоджа), Дили (Восточный Тимор), Нгапали (Мьянма), Бруней.</div>
+      </div>
+
+      <div class="group">
+        <label for="gCities">Куала-Лумпур, Корея и Япония</label>
+        <textarea id="gCities" spellcheck="false" autocapitalize="characters">KUL, ICN, PUS, CJU, NRT, HND, KIX, FUK, CTS, OKA</textarea>
+        <div class="hint">Куала-Лумпур, Сеул, Пусан, Чеджу, Токио, Осака, Фукуока, Саппоро и Наха.</div>
+      </div>
+
+      <div class="group">
+        <label for="gRedSea">Египет, ОАЭ и Оман</label>
+        <textarea id="gRedSea" spellcheck="false" autocapitalize="characters">HRG, SSH, RMF, DXB, AUH, RKT, MCT, SLL</textarea>
+        <div class="hint">Красное море, пляжи Эмиратов, Маскат и Салала.</div>
+      </div>
+
+      <div class="group">
+        <label for="gMed">Турция и Кипр</label>
+        <textarea id="gMed" spellcheck="false" autocapitalize="characters">AYT, GZP, DLM, LCA, PFO</textarea>
+        <div class="hint">Анталья, Аланья, Даламан, Ларнака и Пафос. Средиземноморье отдельной подборкой на любой сезон.</div>
+      </div>
+
+      <div class="group">
+        <label for="gCarib">Карибы и Мексика</label>
+        <textarea id="gCarib" spellcheck="false" autocapitalize="characters">CUN, PVR, SJD, MEX, HAV, VRA, PUJ, SDQ, MBJ, NAS, AUA, CUR, BON, SJU, SXM, SLU, BGI, PLS, GCM, BZE</textarea>
+        <div class="hint">Мексика, Куба, Доминикана, Ямайка, Аруба, Кюрасао, Сент-Люсия, Барбадос и др.</div>
+      </div>
+
+      <div class="group">
+        <label for="gIslands">Маврикий, Занзибар и острова</label>
+        <textarea id="gIslands" spellcheck="false" autocapitalize="characters">ZNZ, SEZ, PRI, MRU, RUN, DZA, TNR, NOS, MBA, DAR, NBO, CPT, HRI, NAN, PPT, HNL, GUM</textarea>
+        <div class="hint">Занзибар, Сейшелы, Маврикий, Реюньон, Мадагаскар, Кения, плюс Фиджи/Таити/Гавайи/Гуам.</div>
+      </div>
+
+      <div class="group">
+        <label for="gCustom">Своя подборка</label>
+        <textarea id="gCustom" spellcheck="false" autocapitalize="characters" placeholder="Например, ALA, TAS, TBS"></textarea>
+      </div>
+      </details>
+
+      <div class="actions">
+        <button id="openAll" class="btn accent">Открыть все</button>
+        <button id="openNext" class="btn ghost">Открыть следующую</button>
+        <button id="copyAll" class="btn ghost">Скопировать все ссылки</button>
+      </div>
+      <div id="status" class="status" role="status"></div>
+    </section>
+
+    <section id="results"></section>
+  </section>
+
+  <section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+    <section class="card">
+      <h2>Сравнить маршрут</h2>
+      <p class="sub">Выбери один маршрут и даты. Открой обе выдачи, чтобы сравнить цены и пересадки.</p>
+      <div class="route-fields">
+        <div class="field">
+          <label for="from">Откуда (IATA)</label>
+          <input id="from" list="airports" value="MOW" maxlength="3" spellcheck="false" autocapitalize="characters">
+        </div>
+        <button id="swap" class="btn ghost swap" type="button" aria-label="Поменять города местами">⇄</button>
+        <div class="field">
+          <label for="to">Куда (IATA)</label>
+          <input id="to" list="airports" value="HKT" maxlength="3" spellcheck="false" autocapitalize="characters">
+        </div>
+        <datalist id="airports"></datalist>
+        <div class="field depart-field">
+          <label for="depart">Вылет</label>
+          <input id="depart" type="date" value="2026-12-19">
+        </div>
+        <div class="field">
+          <label for="return">Обратно (необязательно)</label>
+          <input id="return" type="date">
+        </div>
+      </div>
+      <p id="compare-status" class="sub" role="status"></p>
+      <div class="provider-actions">
+        <a id="google-search" class="btn primary" target="_blank" rel="noopener">Google Flights ↗</a>
+        <a id="trip-search" class="btn ghost" target="_blank" rel="noopener">Trip.com ↗</a>
+      </div>
+    </section>
+  </section>
+
+  <section id="panel-warm" role="tabpanel" aria-labelledby="tab-warm" hidden>
+    <section class="card">
+      <div class="card-head">
+        <h2>Прогрев ссылок</h2>
+
+      </div>
+      <p class="sub" style="margin:8px 0 0">Собери отдельную ссылку Trip.com для каждого города и дня. Для Китая можно выбрать набор небольших городов вокруг хаба.</p>
+
+      <div class="grid">
+        <div class="field">
+          <label for="wHub">Хаб (IATA)</label>
+          <input id="wHub" value="MOW" spellcheck="false" autocapitalize="characters">
+        </div>
+        <div class="field">
+          <label for="wDir">Направление</label>
+          <select id="wDir">
+            <option value="to">Города → хаб</option>
+            <option value="from" selected>Хаб → Города</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wStart">Дата с</label>
+          <input id="wStart" type="date" value="2027-01-15">
+        </div>
+        <div class="field">
+          <label for="wEnd">Дата по</label>
+          <input id="wEnd" type="date" value="2027-01-18">
+        </div>
+        <div class="field">
+          <label for="wClass">Класс</label>
+          <select id="wClass">
+            <option value="y">Эконом</option>
+            <option value="c">Бизнес</option>
+            <option value="f">Первый</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="group">
+        <label for="wCities">Города (IATA-коды)</label>
+        <textarea id="wCities" spellcheck="false" autocapitalize="characters">TSN, SJW, DAT, HDG, WUT, LLV</textarea>
+        <div class="hint">Через запятую, пробел или перенос. Коды должны быть трёхбуквенные (IATA).</div>
+      </div>
+
+      <div class="presets">
+        <div class="presets-head">
+          <span>Наборы для прогрева</span>
+          <button type="button" id="wClear" class="btn ghost sm">Очистить</button>
+        </div>
+        <p class="hint">Клик — добавить/убрать город или целый раздел. Наборы можно комбинировать.</p>
+        <div id="wPresets"></div>
+      </div>
+
+      <details class="advanced">
+        <summary>Доп. параметры (recentview)</summary>
+        <div class="grid">
+          <div class="field">
+            <label for="wFlt">recentviewflt</label>
+            <input id="wFlt" value="EY489|EY845" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="wPrice">recentviewprice</label>
+            <input id="wPrice" value="25420" spellcheck="false">
+          </div>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button id="wGen" class="btn primary">Собрать ссылки</button>
+        <button id="wOpenNext" class="btn accent">Открыть следующую (0/0)</button>
+        <button id="wOpenAll" class="btn ghost">Открыть все</button>
+        <button id="wCopy" class="btn ghost">Скопировать все</button>
+      </div>
+      <p class="note"><b>Совет:</b> для «прогрева» открывай по одной — «Открыть следующую» или кнопкой «Открыть» в нужной строке. Массовое открытие Safari/Chrome заблокируют.</p>
+      <div id="wStatus" class="status" role="status"></div>
+      <div id="wResults" class="warmlist"></div>
+    </section>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var NAMES = {
+    HKT:"Пхукет", KBV:"Краби", USM:"Самуи", URT:"Сурат Тхани", DPS:"Бали", LOP:"Ломбок",
+    MLE:"Мальдивы", SYX:"Санья", HAK:"Хайкоу", CEB:"Себу", PPS:"Пуэрто-Принсеса", PQC:"Фукуок",
+    DAD:"Дананг", NHA:"Нячанг", SGN:"Хошимин", HAN:"Ханой", BKK:"Бангкок", KUL:"Куала-Лумпур",
+    LGK:"Лангкави", PEN:"Пенанг", MNL:"Манила", BKI:"Кота-Кинабалу", SIN:"Сингапур",
+    CMB:"Коломбо", GOI:"Гоа",
+    KCH:"Кучинг", MYY:"Мири", LBU:"Лабуан", ENI:"Эль-Нидо", USU:"Бусуанга (Корон)", SWL:"Сан-Висенте",
+    TAG:"Панглао (Бохоль)", DGT:"Думагете", IAO:"Сиаргао", CGM:"Камигин",
+    LBJ:"Лабуан-Баджо", TJQ:"Танджунгпандан (Белитунг)", TNJ:"Танджунгпинанг (Бинтан)", BWX:"Баньюванги",
+    TST:"Транг", CJM:"Чумпхон", KOS:"Сиануквиль (Ко Ронг)",
+    DIL:"Дили", SOQ:"Соронг (Раджа-Ампат)", TMC:"Тамболака (Сумба)", TOD:"Тиоман",
+    KBR:"Кота-Бару (Перехентиан)", TDX:"Трат (Ко Чанг)", SNW:"Тандве (Нгапали)", BWN:"Бандар-Сери-Бегаван",
+    ICN:"Сеул (Инчхон)", PUS:"Пусан", CJU:"Чеджу", NRT:"Токио (Нарита)", HND:"Токио (Ханэда)",
+    KIX:"Осака (Кансай)", FUK:"Фукуока", CTS:"Саппоро", OKA:"Наха",
+    HRG:"Хургада", SSH:"Шарм-эш-Шейх", RMF:"Марса-Алам", DXB:"Дубай", AUH:"Абу-Даби",
+    RKT:"Рас-эль-Хайма", MCT:"Маскат", SLL:"Салала",
+    DWC:"Дубай (Аль-Мактум)", SHJ:"Шарджа", FJR:"Фуджейра", AAN:"Аль-Айн",
+    GOJ:"Нижний Новгород",
+    AYT:"Анталья", GZP:"Газипаша (Аланья)", DLM:"Даламан", LCA:"Ларнака", PFO:"Пафос",
+    IST:"Стамбул", SAW:"Стамбул (Сабиха)", ADB:"Измир", BJV:"Бодрум", ESB:"Анкара",
+    TZX:"Трабзон", ADA:"Адана", ASR:"Кайсери", NAV:"Невшехир (Каппадокия)",
+    CUN:"Канкун", PVR:"Пуэрто-Вальярта", SJD:"Лос-Кабос", MEX:"Мехико", HAV:"Гавана", VRA:"Варадеро",
+    PUJ:"Пунта-Кана", SDQ:"Санто-Доминго", MBJ:"Монтего-Бей", NAS:"Нассау", AUA:"Аруба", CUR:"Кюрасао",
+    BON:"Бонайре", SJU:"Сан-Хуан", SXM:"Синт-Мартен", SLU:"Сент-Люсия", BGI:"Барбадос",
+    PLS:"Тёркс и Кайкос", GCM:"Гранд-Кайман", BZE:"Белиз",
+    ZNZ:"Занзибар", SEZ:"Сейшелы", PRI:"Праслин", MRU:"Маврикий", RUN:"Реюньон", DZA:"Майотта",
+    TNR:"Антананариву", NOS:"Нуси-Бе", MBA:"Момбаса", DAR:"Дар-эс-Салам", NBO:"Найроби", CPT:"Кейптаун",
+    HRI:"Хамбантота", NAN:"Фиджи", PPT:"Таити", HNL:"Гавайи", GUM:"Гуам",
+    MOW:"Москва", MSQ:"Минск", KZN:"Казань", LED:"Санкт-Петербург"
+  };
+
+  var WARM_GROUPS = [
+    { title: "Топ направления", items: [
+      ["Бангкок", "BKK"], ["Пхукет", "HKT"], ["Бали", "DPS"], ["Краби", "KBV"],
+      ["Дананг", "DAD"], ["Нячанг", "NHA"], ["Фукуок", "PQC"], ["Куала-Лумпур", "KUL"],
+      ["Сингапур", "SIN"], ["Пномпень", "PNH"], ["Сеул", "ICN"], ["Пусан", "PUS"],
+      ["Пекин", "PEK"], ["Пекин (Дасин)", "PKX"], ["Шанхай", "PVG"], ["Шанхай (Хунцяо)", "SHA"],
+      ["Хайнань (Хайкоу)", "HAK"], ["Хайнань (Санья)", "SYX"], ["Коломбо", "CMB"],
+      ["Гоа (Даболим)", "GOI"], ["Гоа (Мопа)", "GOX"], ["Лангкави", "LGK"], ["Пенанг", "PEN"],
+      ["Хошимин", "SGN"], ["Ханой", "HAN"], ["Чиангмай", "CNX"], ["Ломбок", "LOP"],
+      ["Сиемреап", "REP"], ["Янгон", "RGN"], ["Манила", "MNL"], ["Себу", "CEB"],
+      ["Тайбэй", "TPE"], ["Гонконг", "HKG"], ["Макао", "MFM"], ["Токио", "NRT"]
+    ] },
+    { title: "Крупные города Китая", items: [
+      ["Пекин", "PEK"], ["Пекин (Дасин)", "PKX"], ["Шанхай", "PVG"], ["Шанхай (Хунцяо)", "SHA"],
+      ["Гуанчжоу", "CAN"], ["Шэньчжэнь", "SZX"], ["Чэнду", "CTU"], ["Чэнду (Тяньфу)", "TFU"],
+      ["Чунцин", "CKG"], ["Сиань", "XIY"], ["Куньмин", "KMG"], ["Ханчжоу", "HGH"],
+      ["Нанкин", "NKG"], ["Ухань", "WUH"], ["Чанша", "CSX"], ["Чжэнчжоу", "CGO"],
+      ["Тяньцзинь", "TSN"], ["Циндао", "TAO"], ["Сямынь", "XMN"], ["Фучжоу", "FOC"],
+      ["Шэньян", "SHE"], ["Харбин", "HRB"], ["Далянь", "DLC"], ["Урумчи", "URC"],
+      ["Санья", "SYX"], ["Хайкоу", "HAK"], ["Гуйян", "KWE"], ["Наньнин", "NNG"],
+      ["Ланьчжоу", "LHW"], ["Хух-Хото", "HET"]
+    ] },
+    { title: "Малые города Китая", items: [
+      ["Пекин / Север", "SJW, HDG, DAT, WUT, LLV"],
+      ["Шанхай / Дельта Янцзы", "NKG, HGH, NGB, WUX, CZX, YIW, HYN, WNZ, NTG, YTY"],
+      ["Гуанчжоу / Шэньчжэнь", "ZUH, FUO, SWA, MXZ"],
+      ["Чэнду / Чунцин", "MIG, YBP, LZO, NAO, WXN"],
+      ["Куньмин / Юньнань", "LJG, DLU, JHG, ZAT, SYM, TCZ, LUM, DIG, WNH"],
+      ["Сиань", "ENY, UYN, HZG, IQN, GYU"],
+      ["Ухань", "YIH, XFN, EHU"],
+      ["Чанша / Хунань", "DYG, HNY, WGN"],
+      ["Чжэнчжоу / Хэнань", "LYA, NNY, XAI"],
+      ["Урумчи / Синьцзян", "KRY, YIN, KHG, AKU, HMI"],
+      ["Сямынь / Фуцзянь", "JJN, LCX, SQJ, WUS"]
+    ] }
+  ];
+
+  var state = { links: [], next: 0 };
+  var warm = { links: [], next: 0 };
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  function $(id){ return document.getElementById(id); }
+
+  function parseList(str){
+    var seen = {};
+    return String(str || "")
+      .split(/[\s,;|]+/)
+      .map(function(s){ return s.trim().toUpperCase(); })
+      .filter(function(s){
+        if(!/^[A-Z]{3}$/.test(s)) return false;
+        if(seen[s]) return false;
+        seen[s] = true;
+        return true;
+      });
+  }
+
+  function chunk(arr, size){
+    var out = [];
+    for(var i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+    return out;
+  }
+
+  function encCodes(list){
+    return list.map(function(c){ return encodeURIComponent(c.toLowerCase()); }).join("%7C");
+  }
+
+  function encRange(start, end){
+    if(start && end) return encodeURIComponent(start + "," + end);
+    return encodeURIComponent(start || end || "");
+  }
+
+  function exploreUrl(dcity, acity, start, end){
+    return "https://ru.trip.com/flights/explore?dcity=" + encCodes(dcity) +
+      "&acity=" + encCodes(acity) +
+      "&ddate=" + encRange(start, end) +
+      "&triptype=ow";
+  }
+
+  function ymd(d){
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+  }
+
+  function dateRange(start, end){
+    var out = [];
+    if(!start) return out;
+    var s = new Date(start + "T00:00:00");
+    var e = end ? new Date(end + "T00:00:00") : new Date(s);
+    if(isNaN(s.getTime())) return out;
+    if(isNaN(e.getTime()) || e < s) e = new Date(s);
+    var cur = new Date(s);
+    for(var guard = 0; cur <= e && guard < 366; guard++){
+      out.push(ymd(cur));
+      cur.setDate(cur.getDate() + 1);
+    }
+    return out;
+  }
+
+  function warmUrl(dcity, acity, date, opts){
+    dcity = String(dcity).toLowerCase();
+    acity = String(acity).toLowerCase();
+    var base = "https://ru.trip.com/flights/" + dcity + "-to-" + acity +
+      "/tickets-" + dcity + "-" + acity;
+    return base + "?dcity=" + dcity + "&acity=" + acity +
+      "&ddate=" + date + "&rdate=&flighttype=ow&class=" + opts.cls +
+      "&locale=ru-RU&curr=RUB&subMark=10001000" +
+      "&recentviewflt=" + encodeURIComponent(opts.flt || "") +
+      "&recentviewprice=" + encodeURIComponent(opts.price || "") +
+      "&quantity=0&childqty=0&babyqty=0";
+  }
+
+  function escAttr(s){
+    return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  }
+
+  function codesLabel(codes){
+    return codes.map(function(c){
+      return '<span class="chip"><b>' + c + '</b>' + (NAMES[c] ? " · " + NAMES[c] : "") + '</span>';
+    }).join("");
+  }
+
+  /* ---------- Генератор ---------- */
+
+  function legHtml(dir, cls, url, dates){
+    var safe = escAttr(url);
+    var btn = cls === "ret" ? "btn accent sm" : "btn primary sm";
+    return '<div class="leg ' + cls + '">' +
+      '<div class="leg-head"><span class="dir">' + dir + '</span>' +
+      '<span class="dates">' + dates + '</span></div>' +
+      '<div class="leg-actions">' +
+        '<a class="' + btn + '" href="' + safe + '" target="_blank" rel="noopener">Trip.com ↗</a>' +
+        '<button class="btn ghost sm" data-copy="' + safe + '">Скопировать</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function render(items){
+    var root = $("results");
+    var html = "";
+    items.forEach(function(it){
+      var outDates = it.outStart + " — " + it.outEnd;
+      var retDates = it.retStart + " — " + it.retEnd;
+      html += '<article class="result">' +
+        '<div class="result-head"><h2>' + it.title + '</h2>' +
+        '<span class="pill">' + it.codes.length + ' городов · туда и обратно</span></div>' +
+        '<div class="legs">' +
+          legHtml("Туда", "out", it.outUrl, outDates) +
+          legHtml("Обратно", "ret", it.retUrl, retDates) +
+        '</div>' +
+        '<button type="button" class="compare-link" data-compare>Сравнить маршрут ↗</button>' +
+        '<details class="advanced"><summary>Коды и города</summary><div class="codes">' +
+        codesLabel(it.codes) + '</div></details>' +
+      '</article>';
+    });
+    root.innerHTML = html || '<div class="card">Нет данных — добавьте коды.</div>';
+
+    Array.prototype.forEach.call(root.querySelectorAll("button[data-copy]"), function(btn){
+      btn.addEventListener("click", function(){
+        copyText(btn.getAttribute("data-copy"), btn);
+      });
+    });
+  }
+
+  function playNextLabel(){
+    var el = $("openNext");
+    if(el) el.textContent = "Открыть следующую (" + state.next + "/" + state.links.length + ")";
+  }
+
+  function generate(){
+    var origins = parseList($("origins").value);
+    var outStart = $("outStart").value;
+    var outEnd = $("outEnd").value;
+    var retStart = $("retStart").value;
+    var retEnd = $("retEnd").value;
+    var maxPer = Math.max(2, Math.min(60, parseInt($("maxPer").value, 10) || 25));
+
+    var groups = [
+      { name: "Пляжная Азия", codes: parseList($("gAsia").value) },
+      { name: "Пляжная Азия · база (Малайзия, Таиланд, Филиппины, Ломбок)", codes: parseList($("gAsiaQuiet").value) },
+      { name: "Пляжная Азия · новые страны", codes: parseList($("gAsiaExotic").value) },
+      { name: "Куала-Лумпур, Корея и Япония", codes: parseList($("gCities").value) },
+      { name: "Египет, ОАЭ и Оман", codes: parseList($("gRedSea").value) },
+      { name: "Турция и Кипр", codes: parseList($("gMed").value) },
+      { name: "Карибы и Мексика", codes: parseList($("gCarib").value) },
+      { name: "Маврикий, Занзибар и острова", codes: parseList($("gIslands").value) },
+      { name: "Своя подборка", codes: parseList($("gCustom").value) }
+    ];
+
+    var items = [];
+    state.links = [];
+    state.next = 0;
+    if(!origins.length || !outStart || !outEnd || !retStart || !retEnd || outStart > outEnd || retStart > retEnd){
+      render([]);
+      playNextLabel();
+      setStatus("Проверь города вылета и оба диапазона дат.");
+      return;
+    }
+
+    groups.forEach(function(g){
+      if(!g.codes.length) return;
+      var parts = chunk(g.codes, maxPer);
+      parts.forEach(function(codes, idx){
+        var title = g.name + (parts.length > 1 ? " · часть " + (idx + 1) + "/" + parts.length : "");
+        var outUrl = exploreUrl(origins, codes, outStart, outEnd);
+        var retUrl = exploreUrl(codes, origins, retStart, retEnd);
+        items.push({
+          title: title, codes: codes, outUrl: outUrl, retUrl: retUrl,
+          outStart: outStart, outEnd: outEnd, retStart: retStart, retEnd: retEnd
+        });
+        state.links.push(outUrl, retUrl);
+      });
+    });
+
+    render(items);
+    playNextLabel();
+    setStatus("Готово: " + state.links.length + " ссылок. Нажми «Открыть следующую», чтобы открывать по одной.");
+  }
+
+  function setStatus(msg){
+    var el = $("status");
+    el.textContent = msg;
+    el.className = "status show";
+  }
+
+  /* ---------- Прогрев ссылок ---------- */
+
+  function fmtShort(date){
+    var p = String(date).split("-");
+    return p.length === 3 ? p[2] + "." + p[1] : date;
+  }
+
+  function renderWarm(items){
+    var root = $("wResults");
+    var html = "";
+    items.forEach(function(it){
+      var safe = escAttr(it.url);
+      var route = it.dcity.toUpperCase() + " → " + it.acity.toUpperCase();
+      html += '<div class="wrow">' +
+        '<div class="wtag"><b>' + fmtShort(it.date) + '</b><span>' + route + '</span></div>' +
+        '<a class="wurl" href="' + safe + '" target="_blank" rel="noopener" title="' + safe + '">' + safe + '</a>' +
+        '<div class="wbtns">' +
+          '<a class="btn primary sm" href="' + safe + '" target="_blank" rel="noopener">Открыть</a>' +
+          '<button class="btn ghost sm" data-copy="' + safe + '">Копировать</button>' +
+        '</div>' +
+      '</div>';
+    });
+    root.innerHTML = html;
+    Array.prototype.forEach.call(root.querySelectorAll("button[data-copy]"), function(btn){
+      btn.addEventListener("click", function(){
+        copyText(btn.getAttribute("data-copy"), btn);
+      });
+    });
+  }
+
+  function setWarmStatus(msg){
+    var el = $("wStatus");
+    el.textContent = msg;
+    el.className = "status show";
+  }
+
+  function refreshChipStates(){
+    var cur = parseList($("wCities").value);
+    Array.prototype.forEach.call(document.querySelectorAll("#wPresets .pchip"), function(chip){
+      var codes = parseList(chip.getAttribute("data-codes"));
+      var allIn = codes.length > 0 && codes.every(function(c){ return cur.indexOf(c) >= 0; });
+      var anyIn = codes.some(function(c){ return cur.indexOf(c) >= 0; });
+      chip.classList.toggle("on", allIn);
+      chip.classList.toggle("part", !allIn && anyIn);
+    });
+  }
+
+  function toggleCodes(codesStr){
+    var add = parseList(codesStr);
+    var cur = parseList($("wCities").value);
+    var allIn = add.length > 0 && add.every(function(c){ return cur.indexOf(c) >= 0; });
+    var next;
+    if(allIn){
+      next = cur.filter(function(c){ return add.indexOf(c) < 0; });
+    } else {
+      next = cur.slice();
+      add.forEach(function(c){ if(next.indexOf(c) < 0) next.push(c); });
+    }
+    $("wCities").value = next.join(", ");
+    refreshChipStates();
+    setWarmStatus(next.length
+      ? ("Выбрано городов: " + next.length + ". Жми «Собрать ссылки».")
+      : "Список городов пуст.");
+  }
+
+  function renderPresets(){
+    var box = $("wPresets");
+    if(!box) return;
+    var html = "";
+    WARM_GROUPS.forEach(function(g){
+      var allCodes = g.items.map(function(it){ return it[1]; }).join(", ");
+      var total = parseList(allCodes).length;
+      html += '<div class="preset-group">' +
+        '<div class="preset-head"><span>' + g.title + ' · ' + total + '</span></div>' +
+        '<div class="chips">' +
+          '<button type="button" class="pchip setall" data-codes="' + escAttr(allCodes) + '">весь раздел</button>';
+      g.items.forEach(function(it){
+        var label = it[0], codes = it[1];
+        var cnt = parseList(codes).length;
+        var disp = cnt === 1 ? (label + " · " + codes) : (label + " (" + cnt + ")");
+        html += '<button type="button" class="pchip" data-codes="' + escAttr(codes) + '">' + disp + '</button>';
+      });
+      html += '</div></div>';
+    });
+    box.innerHTML = html;
+
+    Array.prototype.forEach.call(box.querySelectorAll(".pchip"), function(chip){
+      chip.addEventListener("click", function(){ toggleCodes(chip.getAttribute("data-codes")); });
+    });
+    refreshChipStates();
+  }
+
+  function updateWarmLabel(){
+    var el = $("wOpenNext");
+    if(el) el.textContent = "Открыть следующую (" + warm.next + "/" + warm.links.length + ")";
+  }
+
+  function buildWarm(){
+    var hub = parseList($("wHub").value)[0] || "";
+    var dir = $("wDir").value;
+    var cities = parseList($("wCities").value);
+    var dates = dateRange($("wStart").value, $("wEnd").value);
+    var cls = $("wClass").value || "y";
+    var flt = $("wFlt").value.trim();
+    var price = $("wPrice").value.trim();
+
+    warm.links = [];
+    warm.next = 0;
+
+    if(!hub){ setWarmStatus("Укажи хаб-город (IATA)."); updateWarmLabel(); return; }
+    if(!cities.length){ setWarmStatus("Добавь хотя бы один город (IATA)."); updateWarmLabel(); return; }
+    if(!dates.length){ setWarmStatus("Укажи дату «с»."); updateWarmLabel(); return; }
+
+    var items = [];
+    dates.forEach(function(date){
+      cities.forEach(function(city){
+        var dcity, acity;
+        if(dir === "from"){ dcity = hub; acity = city; }
+        else { dcity = city; acity = hub; }
+        var url = warmUrl(dcity, acity, date, { cls: cls, flt: flt, price: price });
+        items.push({ date: date, dcity: dcity, acity: acity, url: url });
+        warm.links.push(url);
+      });
+    });
+
+    renderWarm(items);
+    updateWarmLabel();
+    setWarmStatus("Собрано " + warm.links.length + " ссылок: " + cities.length + " городов × " +
+      dates.length + " дн. Жми «Открыть следующую».");
+  }
+
+  function openWarmNext(){
+    if(!warm.links.length) buildWarm();
+    if(!warm.links.length) return;
+    if(warm.next >= warm.links.length) warm.next = 0;
+    var u = warm.links[warm.next];
+    if(openUrl(u)){
+      warm.next++;
+      setWarmStatus("Открыто " + warm.next + " из " + warm.links.length + ". Нажми ещё раз для следующей.");
+    } else {
+      setWarmStatus("Браузер заблокировал окно. Разреши всплывающие или нажми «Открыть» в строке.");
+    }
+    updateWarmLabel();
+  }
+
+  function openWarmAll(){
+    if(!warm.links.length) buildWarm();
+    if(!warm.links.length) return;
+    var blocked = 0;
+    warm.links.forEach(function(u){ if(!openUrl(u)) blocked++; });
+    if(blocked){
+      setWarmStatus("Открыто " + (warm.links.length - blocked) + " из " + warm.links.length +
+        ". Браузер заблокировал " + blocked + ". Открывай по одной.");
+    } else {
+      setWarmStatus("Открыто " + warm.links.length + " ссылок.");
+    }
+  }
+
+  function copyWarmAll(){
+    if(!warm.links.length) buildWarm();
+    if(!warm.links.length) return;
+    copyText(warm.links.join("\n"), $("wCopy"));
+    setWarmStatus("Скопировано " + warm.links.length + " ссылок.");
+  }
+
+  /* ---------- Буфер / окна ---------- */
+
+  function copyText(text, btn){
+    function done(){ if(btn){ var old = btn.textContent; btn.textContent = "Скопировано"; setTimeout(function(){ btn.textContent = old; }, 1200); } }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text); done();
+    }
+  }
+
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+
+  function openUrl(u){
+    var w = null;
+    try { w = window.open(u, "_blank"); } catch(e) { w = null; }
+    if(w){ try { w.opener = null; } catch(e) {} }
+    return !!w;
+  }
+
+  function openAll(){
+    if(!state.links.length) generate();
+    if(!state.links.length) return;
+    var blocked = 0;
+    state.links.forEach(function(u){ if(!openUrl(u)) blocked++; });
+    if(blocked){
+      setStatus("Открыто " + (state.links.length - blocked) + " из " + state.links.length +
+        ". Браузер заблокировал " + blocked +
+        ". На iPhone Safari жми «Открыть следующую» по одной, на компьютере разреши всплывающие окна.");
+    } else {
+      setStatus("Открыто " + state.links.length + " ссылок в новых окнах.");
+    }
+  }
+
+  function openNext(){
+    if(!state.links.length) generate();
+    if(!state.links.length) return;
+    if(state.next >= state.links.length) state.next = 0;
+    var u = state.links[state.next];
+    if(openUrl(u)){
+      state.next++;
+      setStatus("Открыто " + state.next + " из " + state.links.length + ". Нажми ещё раз для следующей.");
+    } else {
+      setStatus("Safari заблокировал окно. Разреши всплывающие или тапни готовую ссылку выше.");
+    }
+    playNextLabel();
+  }
+
+  function copyAll(){
+    if(!state.links.length) generate();
+    if(!state.links.length) return;
+    copyText(state.links.join("\n"), $("copyAll"));
+    setStatus("Скопировано " + state.links.length + " ссылок в буфер обмена.");
+  }
+
+  /* ---------- Вкладки ---------- */
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+
+  function selectTab(name){
+    tabs.forEach(function(t){
+      var on = t.getAttribute("data-tab") === name;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      var panel = document.getElementById(t.getAttribute("aria-controls"));
+      if(panel) panel.hidden = !on;
+    });
+  }
+
+  tabs.forEach(function(t, i){
+    t.addEventListener("click", function(){ selectTab(t.getAttribute("data-tab")); });
+    t.addEventListener("keydown", function(e){
+      var visible = tabs.filter(function(x){ return !x.hidden; });
+      var pos = visible.indexOf(t);
+      var n = -1;
+      if(e.key === "ArrowRight") n = (pos + 1) % visible.length;
+      else if(e.key === "ArrowLeft") n = (pos - 1 + visible.length) % visible.length;
+      else if(e.key === "Home") n = 0;
+      else if(e.key === "End") n = visible.length - 1;
+      if(n >= 0 && visible[n]){
+        e.preventDefault();
+        visible[n].focus();
+        selectTab(visible[n].getAttribute("data-tab"));
+      }
+    });
+  });
+
+  /* ---------- Bind ---------- */
+
+  $("openAll").addEventListener("click", openAll);
+  $("openNext").addEventListener("click", openNext);
+  $("copyAll").addEventListener("click", copyAll);
+
+  $("wGen").addEventListener("click", buildWarm);
+  $("wOpenNext").addEventListener("click", openWarmNext);
+  $("wOpenAll").addEventListener("click", openWarmAll);
+  $("wCopy").addEventListener("click", copyWarmAll);
+  $("wClear").addEventListener("click", function(){
+    $("wCities").value = "";
+    refreshChipStates();
+    setWarmStatus("Список городов очищен.");
+  });
+  $("wCities").addEventListener("input", refreshChipStates);
+
+  var batchFields = ["origins", "outStart", "outEnd", "retStart", "retEnd", "maxPer",
+    "gAsia", "gAsiaQuiet", "gAsiaExotic", "gCities", "gRedSea", "gMed", "gCarib", "gIslands", "gCustom"];
+  var routeFields = ["from", "to", "depart", "return"];
+  var shareFields = batchFields.concat(routeFields,
+    ["wHub", "wDir", "wStart", "wEnd", "wClass", "wCities", "wFlt", "wPrice"]);
+  var defaults = {};
+  var params = new URLSearchParams(location.search);
+  shareFields.forEach(function(id){
+    var field = $(id);
+    defaults[id] = field.value;
+    if(params.has(id)) field.value = params.get(id);
+  });
+
+  var readyCards = Array.prototype.map.call(document.querySelectorAll(".staticgroup"), function(card){
+    var links = card.querySelectorAll("a");
+    return {
+      out: links[0],
+      back: links[1],
+      compare: card.querySelector("[data-compare]"),
+      codes: parseList(new URL(links[0].href).searchParams.get("acity"))
+    };
+  });
+
+  function formatDate(date){
+    if(!date) return "";
+    return new Intl.DateTimeFormat("ru", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+      .format(new Date(date + "T00:00:00Z"));
+  }
+
+  function updateReady(){
+    var origins = parseList($("origins").value);
+    var outStart = $("outStart").value;
+    var outEnd = $("outEnd").value;
+    var retStart = $("retStart").value;
+    var retEnd = $("retEnd").value;
+    $("ready-origins").textContent = origins.join(" · ") || "Добавь город вылета";
+    $("ready-dates").textContent = outStart && outEnd && retStart && retEnd
+      ? dateWindow(outStart, outEnd) + " / " + dateWindow(retStart, retEnd)
+      : "Укажи даты в гибком поиске";
+    readyCards.forEach(function(card){
+      updateReadyLink(card.out, origins, card.codes, outStart, outEnd, "Туда");
+      updateReadyLink(card.back, card.codes, origins, retStart, retEnd, "Обратно");
+      card.compare.disabled = !card.out.hasAttribute("href");
+    });
+  }
+
+  function dateWindow(start, end){
+    return start === end ? formatDate(start) : formatDate(start).replace(/ \d{4}.*$/, "") + " – " + formatDate(end);
+  }
+
+  function updateReadyLink(link, from, to, start, end, label){
+    var valid = from.length && to.length && start && end && start <= end;
+    setSearchLink(link, valid ? exploreUrl(from, to, start, end) : "");
+    link.textContent = label + (valid ? " · " + dateWindow(start, end) : " · проверь настройки");
+  }
+
+  function setSearchLink(link, url){
+    if(url){
+      link.href = url;
+      link.removeAttribute("aria-disabled");
+    } else {
+      link.removeAttribute("href");
+      link.setAttribute("aria-disabled", "true");
+    }
+  }
+
+  function updateCompare(){
+    var from = $("from").value.trim().toUpperCase();
+    var to = $("to").value.trim().toUpperCase();
+    var depart = $("depart").value;
+    var back = $("return").value;
+    var valid = /^[A-Z]{3}$/.test(from) && /^[A-Z]{3}$/.test(to) && from !== to &&
+      depart && (!back || back >= depart);
+    $("compare-status").textContent = valid
+      ? (NAMES[from] || from) + " → " + (NAMES[to] || to) + " · " + formatDate(depart) + (back ? " — " + formatDate(back) : "")
+      : "Укажи разные трёхбуквенные коды и проверь порядок дат.";
+    var googleUrl = "";
+    var tripUrl = "";
+    if(valid){
+      var query = "Flights from " + from + " to " + to + " on " + depart +
+        (back ? " returning " + back : " one way");
+      googleUrl = "https://www.google.com/travel/flights?hl=ru&q=" + encodeURIComponent(query);
+      var trip = new URL(warmUrl(from, to, depart, { cls: "y" }));
+      ["recentviewflt", "recentviewprice", "quantity", "childqty", "babyqty"].forEach(function(key){
+        trip.searchParams.delete(key);
+      });
+      if(back){
+        trip.searchParams.set("rdate", back);
+        trip.searchParams.set("flighttype", "rt");
+      }
+      tripUrl = trip.href;
+    }
+    setSearchLink($("google-search"), googleUrl);
+    setSearchLink($("trip-search"), tripUrl);
+  }
+
+  function updateAirportOptions(preferred){
+    var codes = parseList(preferred.concat(Object.keys(NAMES), batchFields.filter(function(id){
+      return id === "origins" || id.charAt(0) === "g";
+    }).map(function(id){ return $(id).value; })).join(" "));
+    $("airports").innerHTML = codes.map(function(code){
+      return '<option value="' + code + '" label="' + (NAMES[code] || code) + '"></option>';
+    }).join("");
+  }
+
+  document.addEventListener("click", function(e){
+    var action = e.target.closest("[data-compare]");
+    if(!action) return;
+    var card = action.closest(".staticgroup, .result");
+    var link = card.querySelector(".primary[href]");
+    if(!link) return;
+    var route = new URL(link.href).searchParams;
+    var from = parseList(route.get("dcity"));
+    var to = parseList(route.get("acity"));
+    $("from").value = from[0] || "";
+    $("to").value = to[0] || "";
+    $("depart").value = route.get("ddate").split(",")[0] || "";
+    $("return").value = $("retStart").value;
+    if($("return").value < $("depart").value) $("return").value = "";
+    updateAirportOptions(to.concat(from));
+    updateCompare();
+    selectTab("compare");
+    $("from").focus();
+  });
+
+  $("swap").addEventListener("click", function(){
+    var from = $("from").value;
+    $("from").value = $("to").value;
+    $("to").value = from;
+    updateCompare();
+  });
+  routeFields.forEach(function(id){ $(id).addEventListener("input", updateCompare); });
+  batchFields.forEach(function(id){
+    $(id).addEventListener("input", function(){
+      updateReady();
+      updateAirportOptions([]);
+      generate();
+      if(id === "origins") syncOriginSwitch();
+    });
+  });
+
+  function originPresetCodes(btn){
+    return parseList(btn.getAttribute("data-origins"));
+  }
+
+  function airportPlural(n){
+    var m10 = n % 10, m100 = n % 100;
+    if(m10 === 1 && m100 !== 11) return "аэропорт";
+    if(m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14)) return "аэропорта";
+    return "аэропортов";
+  }
+
+  function syncOriginSwitch(){
+    var cur = parseList($("origins").value);
+    var names = [], anyPartial = false;
+    document.querySelectorAll("#originSwitch .seg").forEach(function(btn){
+      var codes = originPresetCodes(btn);
+      var allIn = codes.length > 0 && codes.every(function(c){ return cur.indexOf(c) >= 0; });
+      var anyIn = codes.some(function(c){ return cur.indexOf(c) >= 0; });
+      btn.setAttribute("aria-pressed", allIn ? "true" : "false");
+      btn.classList.toggle("part", !allIn && anyIn);
+      if(allIn) names.push(btn.textContent);
+      else if(anyIn) anyPartial = true;
+    });
+    var hint = $("originHint");
+    if(hint){
+      var label = (names.length && !anyPartial) ? names.join(" + ") : "Свой набор";
+      hint.textContent = cur.length
+        ? label + " · " + cur.length + " " + airportPlural(cur.length)
+        : "Добавь хотя бы один код вылета.";
+    }
+  }
+
+  document.querySelectorAll("#originSwitch .seg").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var codes = originPresetCodes(btn);
+      var cur = parseList($("origins").value);
+      var allIn = codes.length > 0 && codes.every(function(c){ return cur.indexOf(c) >= 0; });
+      var next = allIn
+        ? cur.filter(function(c){ return codes.indexOf(c) < 0; })
+        : cur.concat(codes.filter(function(c){ return cur.indexOf(c) < 0; }));
+      $("origins").value = next.join(", ");
+      $("origins").dispatchEvent(new Event("input"));
+      setStatus("Откуда вылет: " + $("originHint").textContent);
+    });
+  });
+
+  $("share").addEventListener("click", function(){
+    var url = new URL(location.href);
+    var active = document.querySelector('[role="tab"][aria-selected="true"]');
+    var tab = active.getAttribute("data-tab");
+    url.searchParams.set("tab", tab);
+    var required = tab === "compare" ? routeFields
+      : tab === "warm" ? ["wHub", "wStart", "wEnd", "wCities"]
+      : ["origins", "outStart", "outEnd", "retStart", "retEnd"];
+    shareFields.forEach(function(id){
+      var value = $(id).value;
+      if(value !== defaults[id] || required.indexOf(id) >= 0) url.searchParams.set(id, value);
+      else url.searchParams.delete(id);
+    });
+    try { history.replaceState(null, "", url); } catch(e) {}
+    copyText(url.href, $("share"));
+  });
+
+  document.querySelector(".tabs").hidden = false;
+  $("share").hidden = false;
+  $("ready-edit").hidden = false;
+  $("ready-edit").addEventListener("click", function(){
+    selectTab("gen");
+    $("outStart").focus();
+  });
+  document.querySelectorAll(".staticgroup [data-compare]").forEach(function(button){ button.hidden = false; });
+
+  // «Готовые ссылки» — фолбэк для случая без JS. Если JS работает,
+  // прячем их и отдаём динамические вкладки (по умолчанию «Гибкий поиск»).
+  var readyTab = document.querySelector('[data-tab="ready"]');
+  var initialTab = params.get("tab");
+  var readyRequested = initialTab === "ready";
+  if(!readyRequested) readyTab.hidden = true;
+  if(!tabs.some(function(tab){ return tab.getAttribute("data-tab") === initialTab && !tab.hidden; })){
+    initialTab = "gen";
+  }
+  selectTab(initialTab);
+  updateReady();
+  updateAirportOptions([]);
+  updateCompare();
+  syncOriginSwitch();
+
+  renderPresets();
+  if(initialTab === "warm" && params.has("wStart")) buildWarm();
+
+  if(isIOS){
+    $("openNext").style.display = "inline-block";
+  }
+
+  generate();
+})();
+</script>
+</body>
+</html>
